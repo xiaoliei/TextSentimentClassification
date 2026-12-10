@@ -158,19 +158,30 @@ def main():  # 主函数：加载统一数据集并根据 --exp 分发执行对�
 
     epoch_ticks = range(1, args.epochs + 1)  # 生成 1 到 epochs 的轮次刻度作为横坐标
     markers = ["o", "s", "^", "D", "v"]  # 为最多 5 条对比曲线准备各不相同的点标记样式
-    plt.figure(figsize=(8, 4.5))  # 创建对比曲线画布
-    for idx, (label, hist) in enumerate(results.items()):  # 遍历当前实验组的所有配置结果
-        plt.plot(epoch_ticks, hist["test_loss"], marker=markers[idx % len(markers)], label=f"{label} test_loss")  # 在同一坐标系中绘制各组的测试损失变化曲线
-    plt.xlabel("Epoch")  # 设置横轴名称为训练轮数
-    plt.ylabel("Test BCE Loss")  # 设置纵轴名称为测试集二分类交叉熵损失
-    plt.title(title)  # 设置图表标题
-    plt.xticks(list(epoch_ticks))  # 固定横轴刻度为整数轮次
-    plt.legend()  # 显示图例以区分不同实验组
-    plt.grid(True, linestyle="--", alpha=0.5)  # 添加浅色虚线网格方便读取损失数值
-    plt.tight_layout()  # 自动调整边距防止标签被裁切
-    plt.savefig(save_path, dpi=120)  # 保存对比曲线图供实验报告第 6 节使用
-    print(f"\n对比曲线图已保存为: {save_path}")  # 打印图片保存确认信息
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.8))  # 创建 1 行 2 列双子图画布，左侧画测试损失，右侧画测试准确率
 
+    for idx, (label, hist) in enumerate(results.items()):  # 遍历当前实验组的所有配置结果
+        mk = markers[idx % len(markers)]  # 为当前实验组分配对应的折线点标记
+        ax1.plot(epoch_ticks, hist["test_loss"], marker=mk, label=label)  # 在左子图绘制测试集二分类交叉熵损失曲线
+        ax2.plot(epoch_ticks, hist["test_acc"], marker=mk, label=label)  # 在右子图同步绘制测试集分类准确率曲线
+
+    ax1.set_xlabel("Epoch")  # 设置左子图横轴名称为训练轮数
+    ax1.set_ylabel("Test BCE Loss")  # 设置左子图纵轴名称为测试集损失
+    ax1.set_title(f"{title} (Loss)")  # 设置左子图标题
+    ax1.set_xticks(list(epoch_ticks))  # 固定左子图横轴刻度为整数轮次
+    ax1.legend()  # 显示左子图图例
+    ax1.grid(True, linestyle="--", alpha=0.5)  # 添加浅色虚线网格方便读取损失数值
+
+    ax2.set_xlabel("Epoch")  # 设置右子图横轴名称为训练轮数
+    ax2.set_ylabel("Test Accuracy")  # 设置右子图纵轴名称为测试集准确率
+    ax2.set_title(f"{title} (Accuracy)")  # 设置右子图标题
+    ax2.set_xticks(list(epoch_ticks))  # 固定右子图横轴刻度为整数轮次
+    ax2.legend()  # 显示右子图图例
+    ax2.grid(True, linestyle="--", alpha=0.5)  # 添加浅色虚线网格方便读取准确率数值
+
+    plt.tight_layout()  # 自动调整左右双子图间距与边距，防止标题或标签重叠
+    plt.savefig(save_path, dpi=120)  # 保存包含损失与准确率双子图的对比结果图
+    print(f"\n对比双子图已保存为: {save_path}")  # 打印图片保存确认信息
 
 if __name__ == "__main__":  # 仅当直接运行本脚本时才执行主函数
     main()  # 调用主函数
