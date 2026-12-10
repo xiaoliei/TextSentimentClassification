@@ -34,9 +34,12 @@ def load_imdb(vocab, n_train, n_test, seed):  # 读取 IMDB 并随机抽取子�
 
 def pad_or_truncate(seqs, maxlen):  # 把长短不一的序列统一成 maxlen 长度
     # >>> TODO-1 开始: 长于 maxlen 的保留最后 maxlen 个词; 短于 maxlen 的在左侧补 0
-    # 提示: 先创建形状 (样本数, maxlen) 的全 0 int64 数组; 每条序列先保留最后 maxlen 个词, 再放到该行的最右端
-    # 提示: 最后用 torch.from_numpy(...) 转成张量并返回
-    raise NotImplementedError("TODO-1 尚未完成")  # 完成上面的代码后删除这一行
+    np_arr = np.zeros((len(seqs), maxlen), dtype=np.int64)  # 创建(样本数, maxlen)全0整型数组，默认用0填充左侧空余位置
+    for i, seq in enumerate(seqs):  # 逐条遍历每条影评的整数词编号序列
+        s = seq[-maxlen:]  # 超长时截取末尾最后 maxlen 个词（影评结尾通常包含总结性情感）
+        if len(s) > 0:  # 避免空序列时 -len(s) 变为 0 导致切片覆盖整行
+            np_arr[i, -len(s):] = s  # 将有效词序列右对齐放入行末，使最后一个词位于最右端时间步
+    return torch.from_numpy(np_arr)  # 转为 PyTorch LongTensor 张量以匹配 nn.Embedding 输入要求
     # <<< TODO-1 结束
 
 
@@ -57,13 +60,16 @@ class LSTMClassifier(nn.Module):  # LSTM 文本分类模型(学生完成)
         super().__init__()  # 调用父类构造函数
         # >>> TODO-2 开始: 定义词嵌入层、LSTM 层和输出层(参照 RNNClassifier)
         # 提示: 依次定义 self.emb = nn.Embedding(vocab, embed, padding_idx=0)、self.lstm = nn.LSTM(embed, hidden, batch_first=True)、self.fc = nn.Linear(hidden, 1)
-        raise NotImplementedError("TODO-2 尚未完成")  # 完成上面的代码后删除这一行
+        self.emb = nn.Embedding(vocab, embed, padding_idx=0)  # 词嵌入层: 整数编号 -> 稠密向量，填充符的向量不参与训练
+        self.lstm = nn.LSTM(embed, hidden, batch_first=True)  # 单层 LSTM，输入形状 (批, 时间, embed)
+        self.fc = nn.Linear(hidden, 1)  # 输出层: 隐藏状态 -> 1 个 logit(正面情感的打分)
         # <<< TODO-2 结束
 
     def forward(self, x):  # 前向传播，x 形状 (批, maxlen)
         # >>> TODO-3 开始: 完成 LSTM 的前向传播
         # 提示: 先 self.emb(x) 查词向量再送入 self.lstm; 取 out[:, -1, :] 经 self.fc 后用 .squeeze(-1) 压成 (批,)
-        raise NotImplementedError("TODO-3 尚未完成")  # 完成上面的代码后删除这一行
+        out, (h_n, c_n) = self.lstm(self.emb(x))  # 先查词向量再送入 LSTM；LSTM 额外返回细胞状态 c_n，故用元组接收
+        return self.fc(out[:, -1, :]).squeeze(-1)  # 取最后时刻输出做分类，压缩成 (批,)
         # <<< TODO-3 结束
 
 
